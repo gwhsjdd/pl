@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Ужасная регистрация</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #eee; margin:0; padding:0;}
+  .container { max-width: 500px; margin: 50px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow:0 4px 12px rgba(0,0,0,0.15);}
+  h2, h3 { margin-top:0;}
+  input, select, textarea, button { width: 100%; padding: 10px; margin: 10px 0; border-radius: 6px; border:1px solid #999; font-size: 14px;}
+  button { background: #ccc; border:none; color:#666; cursor: not-allowed;}
+  button.enabled { background: orange; color:white; cursor:pointer;}
+  textarea[readonly] { background:#eee; color:#999; resize:none;}
+  .profile { display:flex; justify-content:space-between; align-items:center;}
+  .logout-btn { background:#999; border-radius:6px; cursor:pointer; color:white; padding:8px 12px; user-select:none;}
+  .logout-btn:hover { background:#777;}
+  .review-item { border-top:1px solid #ddd; padding:10px 0;}
+  .error { color:red; font-size:12px; margin-top:-10px; margin-bottom:10px; user-select:none;}
+</style>
+</head>
+<body>
+
+<div id="registration-container" class="container">
+  <h2>Регистрация</h2>
+  <input id="email" type="text" placeholder="Email или телефон *">
+  <input id="address" type="text" placeholder="Адрес *">
+  <input id="dob" type="date" placeholder="Дата рождения *">
+  <input id="password" type="password" placeholder="Пароль *" autocomplete="new-password">
+  <div id="password-error" class="error" style="display:none;">Минимум 8 символов, uppercase, lowercase и символ</div>
+
+  <div id="repeat-passwords">
+    <label>Повторите пароль 5 раз:</label>
+    <input type="password" class="repeat-pass" autocomplete="new-password" onpaste="return false" oncopy="return false" oncut="return false">
+    <input type="password" class="repeat-pass" autocomplete="new-password" onpaste="return false" oncopy="return false" oncut="return false">
+    <input type="password" class="repeat-pass" autocomplete="new-password" onpaste="return false" oncopy="return false" oncut="return false">
+    <input type="password" class="repeat-pass" autocomplete="new-password" onpaste="return false" oncopy="return false" oncut="return false">
+    <input type="password" class="repeat-pass" autocomplete="new-password" onpaste="return false" oncopy="return false" oncut="return false">
+  </div>
+
+  <button id="register-btn">Зарегистрироваться</button>
+</div>
+
+<div id="site-container" class="container" style="display:none;">
+  <div class="profile">
+    <div>Добро пожаловать, <span id="profile-email"></span></div>
+    <button class="logout-btn" id="logout-btn">End session</button>
+  </div>
+
+  <h3>Оставить отзыв</h3>
+  <label>Оценка:</label>
+  <select id="rating">
+    <option value="">Выберите оценку</option>
+    <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+  </select>
+
+  <label>Отзыв (минимум 500 слов):</label>
+  <textarea id="review-text" rows="6"></textarea>
+  <div id="review-error" class="error" style="display:none;">Отзыв должен содержать минимум 500 слов</div>
+
+  <button id="submit-review-btn" disabled>Отправить отзыв</button>
+
+  <h3>Отзывы</h3>
+  <div id="reviews-list"></div>
+</div>
+
+<script>
+  // Проверка пароля
+  function validatePassword(pw) {
+    return pw.length >= 8 &&
+           /[A-Z]/.test(pw) &&
+           /[a-z]/.test(pw) &&
+           /[!@#$%^&*(),.?":{}|<>]/.test(pw);
+  }
+
+  const emailInput = document.getElementById('email');
+  const addressInput = document.getElementById('address');
+  const dobInput = document.getElementById('dob');
+  const passwordInput = document.getElementById('password');
+  const repeatPassInputs = document.querySelectorAll('.repeat-pass');
+  const registerBtn = document.getElementById('register-btn');
+  const passwordError = document.getElementById('password-error');
+
+  function canEnableRegister() {
+    if (!emailInput.value.trim() || !addressInput.value.trim() || !dobInput.value || !validatePassword(passwordInput.value)) {
+      return false;
+    }
+    for (let inp of repeatPassInputs) {
+      if (inp.value !== passwordInput.value || !inp.value) return false;
+    }
+    return true;
+  }
+
+  function updateRegisterButton() {
+    if (canEnableRegister()) {
+      registerBtn.disabled = false;
+      registerBtn.classList.add('enabled');
+      passwordError.style.display = 'none';
+    } else {
+      registerBtn.disabled = true;
+      registerBtn.classList.remove('enabled');
+      if(passwordInput.value && !validatePassword(passwordInput.value)) {
+        passwordError.style.display = 'block';
+      } else {
+        passwordError.style.display = 'none';
+      }
+    }
+  }
+
+  [emailInput, addressInput, dobInput, passwordInput, ...repeatPassInputs].forEach(input => {
+    input.addEventListener('input', updateRegisterButton);
+  });
+
+  registerBtn.addEventListener('click', () => {
+    alert('Регистрация успешна!');
+    document.getElementById('profile-email').textContent = emailInput.value.trim();
+    document.getElementById('registration-container').style.display = 'none';
+    document.getElementById('site-container').style.display = 'block';
+  });
+
+  // Логика выхода
+  const logoutBtn = document.getElementById('logout-btn');
+  logoutBtn.addEventListener('click', () => {
+    let count = 0;
+    function askLogout() {
+      count++;
+      if(count > 10) {
+        alert('Вы вышли из аккаунта.');
+        document.getElementById('site-container').style.display = 'none';
+        document.getElementById('registration-container').style.display = 'block';
+        [emailInput, addressInput, dobInput, passwordInput, ...repeatPassInputs].forEach(i => i.value = '');
+        updateRegisterButton();
+        return;
+      }
+      if(confirm('Вы точно хотите выйти?')) {
+        askLogout();
+      }
+    }
+    askLogout();
+  });
+
+  // Отзывы
+  const ratingSelect = document.getElementById('rating');
+  const reviewText = document.getElementById('review-text');
+  const submitReviewBtn = document.getElementById('submit-review-btn');
+  const reviewError = document.getElementById('review-error');
+  const reviewsList = document.getElementById('reviews-list');
+
+  function countWords(text) {
+    return text.trim().split(/\s+/).filter(w => w.length>0).length;
+  }
+
+  function updateSubmitReviewButton() {
+    if(ratingSelect.value && countWords(reviewText.value)>=500) {
+      submitReviewBtn.disabled = false;
+      submitReviewBtn.classList.add('enabled');
+      reviewError.style.display = 'none';
+    } else {
+      submitReviewBtn.disabled = true;
+      submitReviewBtn.classList.remove('enabled');
+      if(reviewText.value.trim() && countWords(reviewText.value)<500) reviewError.style.display='block';
+      else reviewError.style.display='none';
+    }
+  }
+
+  ratingSelect.addEventListener('change', updateSubmitReviewButton);
+  reviewText.addEventListener('input', updateSubmitReviewButton);
+
+  let reviews = [];
+
+  submitReviewBtn.addEventListener('click', () => {
+    reviews.push({
+      rating: ratingSelect.value,
+      text: reviewText.value.trim(),
+      user: emailInput.value.trim()
+    });
+    alert('Отзыв добавлен. Редактирование и удаление невозможно.');
+    ratingSelect.value='';
+    reviewText.value='';
+    updateSubmitReviewButton();
+    renderReviews();
+  });
+
+  function renderReviews() {
+    reviewsList.innerHTML='';
+    reviews.forEach(r=>{
+      const div=document.createElement('div');
+      div.className='review-item';
+      div.innerHTML=`<strong>Пользователь:</strong> ${r.user}<br>
+                     <strong>Оценка:</strong> ${r.rating}<br>
+                     <strong>Отзыв:</strong> ${r.text.slice(0,300)}${r.text.length>300?'...':''}`;
+      reviewsList.appendChild(div);
+    });
+  }
+</script>
+</body>
+</html>
